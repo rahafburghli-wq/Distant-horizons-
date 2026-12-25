@@ -1,0 +1,92 @@
+name: LLLayerRidge Android ARM64 build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android/lllayerridge/**"
+      - ".github/workflows/lllayerridge-android.yml"
+      - "third_party/preloader-android"
+      - ".gitmodules"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout port and pinned Android Preloader
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Fetch original LLLayerRidge 0.1.2 source
+        run: |
+          git clone --depth 1 --branch v0.1.2 https://github.com/Cascatelle/LLLayerRidge.git /tmp/LLLayerRidge
+          echo "Upstream LLLayerRidge commit: $(git -C /tmp/LLLayerRidge rev-parse HEAD)"
+          mkdir -p /tmp/LLLayerRidge/android/lllayerridge
+          cp -R android/lllayerridge/src /tmp/LLLayerRidge/android/lllayerridge/src
+          cp android/lllayerridge/prepare_source.py /tmp/prepare_source.py
+
+      - name: Apply Android portability patch
+        run: python3 /tmp/prepare_source.py /tmp/LLLayerRidge
+
+      - name: Install Android NDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under $SDK_ROOT/cmdline-tools"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" --install "ndk;27.1.12297006"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/27.1.12297006" >> "$GITHUB_ENV"
+
+      - name: Build LeviLauncher Android Preloader
+        run: |
+          NDK="$ANDROID_HOME/ndk/27.1.12297006"
+          cmake -S third_party/preloader-android -B build/preloader \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_LIBRARY_OUTPUT_DIRECTORY="$GITHUB_WORKSPACE/build/preloader/out"
+          cmake --build build/preloader --target preloader --parallel 2
+          PRELOADER_LIB="$(find "$GITHUB_WORKSPACE/build/preloader" -name libpreloader.so -type f | head -n 1)"
+          test -n "$PRELOADER_LIB"
+          echo "PRELOADER_LIB_DIR=$(dirname "$PRELOADER_LIB")" >> "$GITHUB_ENV"
+          echo "PRELOADER_ANDROID_ROOT=$GITHUB_WORKSPACE/third_party/preloader-android" >> "$GITHUB_ENV"
+
+      - name: Install xmake
+        run: |
+          curl -fsSL https://xmake.io/shget.text -o /tmp/install-xmake.sh
+          bash /tmp/install-xmake.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.xmake/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$HOME/.xmake/bin:$PATH"
+          xmake --version
+
+      - name: Configure and build LLLayerRidge Android
+        working-directory: /tmp/LLLayerRidge
+        run: |
+          export PRELOADER_ANDROID_ROOT="$GITHUB_WORKSPACE/third_party/preloader-android"
+          export PRELOADER_LIB_DIR="$(find "$GITHUB_WORKSPACE/build/preloader" -name libpreloader.so -type f | head -n 1 | xargs dirname)"
+          xmake f -p android -a arm64-v8a -m release --ndk="$ANDROID_NDK_HOME" --yes
+          xmake build lllayerridge_android -vD
+
+      - name: Package experimental .levipack
+        run: |
+          OUT="$(find /tmp/LLLayerRidge/android/lllayerridge/out -name liblllayerridge_android.so -type f | head -n 1)"
+          test -n "$OUT"
+          mkdir -p build/LLLayerRidge-Android
+          cp android/lllayerridge/manifest.json build/LLLayerRidge-Android/manifest.json
+          cp "$OUT" build/LLLayerRidge-Android/liblllayerridge_android.so
+          (cd build/LLLayerRidge-Android && zip -q -r ../LLLayerRidge-0.1.2-android-arm64-dev.levipack .)
+
+      - name: Upload experimental Android package
+        uses: actions/upload-artifact@v4
+        with:
+          name: LLLayerRidge-0.1.2-android-arm64-dev
+          path: build/LLLayerRidge-0.1.2-android-arm64-dev.levipack
+          if-no-files-found: error
