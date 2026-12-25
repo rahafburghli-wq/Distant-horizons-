@@ -195,6 +195,11 @@ s=s.replace('''    if (!DeleteFileW(target.c_str()))
 #else
     if(::unlink(target.c_str())!=0)throw std::runtime_error("Cache deletion failed");
 #endif''')
+if "fs::path withSuffix(" not in s:
+    anchor = "namespace fs = std::filesystem;\\nusing namespace offline_io;\\nnamespace {\\n"
+    assert anchor in s, "cache namespace anchor changed"
+    s = s.replace(anchor, anchor + "fs::path withSuffix(fs::path p,const char* suffix){p+=suffix;return p;}\\n", 1)
+
 cache.write_text(s)
 
 # NDK libc++ lacks std::format; fmt is already an upstream package dependency for Android.
