@@ -257,3 +257,13 @@ s = s.replace(old, new)
 if 'wake.wait(lock, token,' in s or 'wake.wait_for(lock, token,' in s:
     raise SystemExit('Unpatched stop-token wait remains in world_importer.cpp')
 p.write_text(s)
+
+# Apply position-independent code to all upstream objects. The Android plugin is a
+# shared library, so every object pulled from the portable static libraries must be PIC.
+x = root/'xmake.lua'
+s = x.read_text()
+needle = 'set_languages("cxx20")'
+if 'add_cxxflags("-fPIC", {force = true})' not in s:
+    assert needle in s, 'Upstream xmake language configuration changed'
+    s = s.replace(needle, needle + '\nadd_cxxflags("-fPIC", {force = true})', 1)
+x.write_text(s)
