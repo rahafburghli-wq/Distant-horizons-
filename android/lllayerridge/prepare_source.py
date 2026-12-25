@@ -78,11 +78,11 @@ engine = root/'src/lod_engine/src/lod_engine.cpp'
 s = engine.read_text()
 replacements = [
     ('if (importSpace.wait(lock, stop, [&] { return incomingSections.size() < 4; }))',
-     'importSpace.wait(lock, [&] { return stop.stop_requested() || incomingSections.size() < 4; });\\n            if (!stop.stop_requested() && incomingSections.size() < 4)'),
+     'importSpace.wait(lock, [&] { return stop.stop_requested() || incomingSections.size() < 4; });\n            if (!stop.stop_requested() && incomingSections.size() < 4)'),
     ('if (importSpace.wait(lock,stop,[&]{ return incomingSections.size()<4; }))',
-     'importSpace.wait(lock, [&] { return stop.stop_requested() || incomingSections.size() < 4; });\\n            if (!stop.stop_requested() && incomingSections.size() < 4)'),
+     'importSpace.wait(lock, [&] { return stop.stop_requested() || incomingSections.size() < 4; });\n            if (!stop.stop_requested() && incomingSections.size() < 4)'),
     ('if (importSpace.wait(lock, stop, [&] { return incoming.size() < 64; }))',
-     'importSpace.wait(lock, [&] { return stop.stop_requested() || incoming.size() < 64; });\\n            if (!stop.stop_requested() && incoming.size() < 64)'),
+     'importSpace.wait(lock, [&] { return stop.stop_requested() || incoming.size() < 64; });\n            if (!stop.stop_requested() && incoming.size() < 64)'),
     ('timer.wait_for(lock, stop, 500ms, [] { return false; });',
      'timer.wait_for(lock, 500ms);'),
 ]
