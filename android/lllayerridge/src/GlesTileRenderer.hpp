@@ -12,7 +12,7 @@ class GlesTileRenderer {
 public:
     static GlesTileRenderer& instance();
     bool enqueue(std::vector<lod::TileUpdate>&& updates);
-    void setCamera(const float* viewProjection, float x, float y, float z);
+    void setCamera(const float* viewProjection, float x, float y, float z, float depthScale);
     void onFrame();
     void clear();
 private:
@@ -33,6 +33,7 @@ private:
     std::atomic<bool> clear_{false};
     std::array<float,16> vp_{};
     float cx_{},cy_{},cz_{};
+    float depthScale_{1.0f};
     bool cameraReady_{};
     GLuint program_{};
     GLint vpLocation_{-1};
