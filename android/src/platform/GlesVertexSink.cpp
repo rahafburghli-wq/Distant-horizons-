@@ -96,13 +96,13 @@ struct GlState {
     }
 };
 
-Vertex readVertex(const std::byte* bytes, float originX, float originZ, float worldMinY) {
+GlesVertex readVertex(const std::byte* bytes, float originX, float originZ, float worldMinY) {
     std::int16_t x = 0, y = 0, z = 0;
     std::memcpy(&x, bytes + 0, sizeof(x));
     std::memcpy(&y, bytes + 2, sizeof(y));
     std::memcpy(&z, bytes + 4, sizeof(z));
 
-    Vertex out{};
+    GlesVertex out{};
     out.x = originX + static_cast<float>(x);
     out.y = worldMinY + static_cast<float>(y);
     out.z = originZ + static_cast<float>(z);
@@ -139,10 +139,10 @@ GlesVertexSink::CpuLayer GlesVertexSink::convertBuffers(
         const std::size_t completeBytes = buffer.size() - (buffer.size() % dh::kQuadBytes);
         for (std::size_t offset = 0; offset < completeBytes; offset += dh::kQuadBytes) {
             const std::byte* q = buffer.data() + offset;
-            const Vertex v0 = readVertex(q + 0 * dh::kVertexBytes, originX, originZ, worldMinY);
-            const Vertex v1 = readVertex(q + 1 * dh::kVertexBytes, originX, originZ, worldMinY);
-            const Vertex v2 = readVertex(q + 2 * dh::kVertexBytes, originX, originZ, worldMinY);
-            const Vertex v3 = readVertex(q + 3 * dh::kVertexBytes, originX, originZ, worldMinY);
+            const GlesVertex v0 = readVertex(q + 0 * dh::kVertexBytes, originX, originZ, worldMinY);
+            const GlesVertex v1 = readVertex(q + 1 * dh::kVertexBytes, originX, originZ, worldMinY);
+            const GlesVertex v2 = readVertex(q + 2 * dh::kVertexBytes, originX, originZ, worldMinY);
+            const GlesVertex v3 = readVertex(q + 3 * dh::kVertexBytes, originX, originZ, worldMinY);
 
             // DH buffers contain quads in the shared Bedrock-independent vertex order.
             // Expand to triangles because GLES has no quad primitive.
@@ -299,14 +299,14 @@ bool GlesVertexSink::uploadLayer(const CpuLayer& source, GpuLayer& target) {
     glBindVertexArray(target.vao);
     glBindBuffer(GL_ARRAY_BUFFER, target.vbo);
     glBufferData(GL_ARRAY_BUFFER,
-                 static_cast<GLsizeiptr>(source.vertices.size() * sizeof(Vertex)),
+                 static_cast<GLsizeiptr>(source.vertices.size() * sizeof(GlesVertex)),
                  source.vertices.data(), GL_STATIC_DRAW);
 
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(GlesVertex),
                           reinterpret_cast<const void*>(offsetof(Vertex, x)));
     glEnableVertexAttribArray(1);
-    glVertexAttribPointer(1, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(Vertex),
+    glVertexAttribPointer(1, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(GlesVertex),
                           reinterpret_cast<const void*>(offsetof(Vertex, r)));
 
     target.vertexCount = static_cast<GLsizei>(source.vertices.size());
