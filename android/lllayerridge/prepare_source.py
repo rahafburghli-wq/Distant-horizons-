@@ -211,3 +211,13 @@ if 'target("lllayerridge_android")' not in s:
     s += '''\n\ntarget("lllayerridge_android")\n    set_kind("shared")\n    add_deps("lod_engine")\n    add_packages("fmt", "nlohmann_json")\n    add_includedirs("android/lllayerridge/src")\n    add_includedirs(os.getenv("PRELOADER_ANDROID_ROOT") .. "/include")\n    add_files("android/lllayerridge/src/*.cpp")\n    add_links("preloader")\n    add_linkdirs(os.getenv("PRELOADER_LIB_DIR"))\n    add_syslinks("log", "android", "EGL", "GLESv3", "dl")\n    add_defines("HORIZON_ANDROID_PORT=1", 'HORIZON_VERSION="0.1.2-android-dev"')\n    add_cxxflags("-fvisibility=hidden", "-fvisibility-inlines-hidden", "-Wall", "-Wextra")\n    set_targetdir("android/lllayerridge/out")\n    set_basename("lllayerridge_android")\ntarget_end()\n'''
 x.write_text(s)
 print('Prepared Android port sources:',root)
+
+# Final NDK libc++ fallback for condition-variable stop-token waits.
+stream = root/'src/lod_engine/src/stream_mesh_workers.cpp'
+s = stream.read_text()
+s = s.replace('if (!available_.wait(lock, stop, [&] { return !jobs_.empty(); }) || stop.stop_requested()) return;', 'available_.wait_for(lock, std::chrono::milliseconds(250), [&] { return stop.stop_requested() || !jobs_.empty(); });\n            if (stop.stop_requested()) return;')
+s = s.replace('if (!cacheReady_.wait(lock, stop, [&] { return !cacheWrites_.empty(); })) return;', 'cacheReady_.wait_for(lock, std::chrono::milliseconds(250), [&] { return stop.stop_requested() || !cacheWrites_.empty(); });\n            if (stop.stop_requested() && cacheWrites_.empty()) return;')
+s = s.replace('cacheReady_.wait_for(lock,stop,std::chrono::milliseconds(250),[&] {return cacheWrites_.size() >= 32;});', 'cacheReady_.wait_for(lock, std::chrono::milliseconds(250), [&] { return stop.stop_requested() || cacheWrites_.size() >= 32; });')
+if 'available_.wait(lock, stop,' in s or 'cacheReady_.wait(lock, stop,' in s or 'wait_for(lock,stop,' in s:
+    raise SystemExit('Unpatched stop-token wait remains in stream_mesh_workers.cpp')
+stream.write_text(s)
