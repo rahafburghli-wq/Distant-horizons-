@@ -107,5 +107,18 @@ void GlesTileRenderer::draw(){
  glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(GL_FALSE);
  for(auto t:water){glBindVertexArray(t->water.vao);glDrawElements(GL_TRIANGLES,t->water.count,GL_UNSIGNED_INT,nullptr);}
 }
-void GlesTileRenderer::onFrame(){pump();draw();}
+void GlesTileRenderer::onFrame(){
+ pump();
+ // A lightweight periodic trace lets device logcat distinguish an inactive EGL hook
+ // from a missing camera uniform or an empty LevelDB/LOD import.
+ static std::uint32_t frame = 0;
+ if ((++frame % 300u) == 0u) {
+  std::size_t queued = 0;
+  { std::lock_guard lock(mutex_); queued = queue_.size(); }
+  __android_log_print(ANDROID_LOG_INFO,TAG,
+      "frame hook active: camera=%d uploadedTiles=%zu queuedTiles=%zu",
+      cameraReady_ ? 1 : 0, tiles_.size(), queued);
+ }
+ draw();
+}
 }
