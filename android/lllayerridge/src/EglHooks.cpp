@@ -30,9 +30,7 @@ Role classify(const std::string& raw){auto n=lower(raw);
  // RenderDragon shaders commonly call these WorldViewProjection or MVP.
  if(n.find("viewprojection")!=n.npos||n.find("view_projection")!=n.npos||
     n.find("viewproj")!=n.npos||n.find("view_proj")!=n.npos||
-    n.find("projectionview")!=n.npos||n=="mvp"||
-    n.find("modelviewprojection")!=n.npos||n.find("worldviewprojection")!=n.npos||
-    n.find("world_view_projection")!=n.npos||n.find("worldviewproj")!=n.npos)
+    n.find("projectionview")!=n.npos)
      return Role::Combined;
  if(n.find("model")!=n.npos||n.find("world")!=n.npos||n.find("normal")!=n.npos)return Role::None;
  bool v=n.find("view")!=n.npos&&n.find("viewport")==n.npos;
@@ -51,14 +49,14 @@ void inspect(GLuint p,Program& info){
 }
 void publish(){
  std::array<float,16> vp{};const float* v=nullptr;const float* p=nullptr;
- if(haveCombined){
-  vp=combined;
-  // A combined VP matrix is sufficient to draw LODs, but the separate view
-  // matrix is still required to recover the real camera position for streaming.
-  if(haveView&&viewProgram==combinedProgram)v=view.data();
-  if(haveProj&&projProgram==combinedProgram)p=proj.data();
- } else if(haveView&&haveProj&&viewProgram==projProgram){
+ // RenderDragon may upload camera matrices from different shader programs.
+ // They are still the same frame camera; do not require identical program IDs.
+ if(haveView&&haveProj){
   multiply(proj.data(),view.data(),vp.data());v=view.data();p=proj.data();
+ } else if(haveCombined){
+  vp=combined;
+  if(haveView)v=view.data();
+  if(haveProj)p=proj.data();
  } else return;
  for(float x:vp)if(!std::isfinite(x))return;
  horizon::android::AndroidLodRuntime::instance().setCamera(vp.data(),v,p);
