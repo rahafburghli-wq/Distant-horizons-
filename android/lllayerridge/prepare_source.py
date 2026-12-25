@@ -73,6 +73,23 @@ s=s.replace('timer_.wait_for(lock, stop, std::chrono::seconds(12), [] { return f
 s=s.replace('thread_.request_stop();\n        thread_.join();','thread_.request_stop();\n        timer_.notify_all();\n        thread_.join();')
 lmdb.write_text(s)
 
+# NDK libc++ also lacks stop_token overloads for the LOD mesh-worker condition variables.
+stream = root/'src/lod_engine/src/stream_mesh_workers.cpp'
+s = stream.read_text()
+old = 'if (!available_.wait(lock, stop, [&] { return !jobs_.empty(); }) || stop.stop_requested()) return;'
+new = 'if (!available_.wait(lock, [&] { return stop.stop_requested() || !jobs_.empty(); }) || stop.stop_requested()) return;'
+assert s.count(old) == 1, 'mesh-worker available wait source changed'
+s = s.replace(old, new)
+old = 'if (!cacheReady_.wait(lock, stop, [&] { return !cacheWrites_.empty(); })) return;'
+new = 'if (!cacheReady_.wait(lock, [&] { return stop.stop_requested() || !cacheWrites_.empty(); })) return;'
+assert s.count(old) == 1, 'mesh cache writer wait source changed'
+s = s.replace(old, new)
+old = 'cacheReady_.wait_for(lock,stop,std::chrono::milliseconds(250),[&] {return cacheWrites_.size() >= 32;});'
+new = 'cacheReady_.wait_for(lock, std::chrono::milliseconds(250), [&] { return stop.stop_requested() || cacheWrites_.size() >= 32; });'
+assert s.count(old) == 1, 'mesh cache writer timed wait source changed'
+s = s.replace(old, new)
+stream.write_text(s)
+
 # POSIX cache lease / rename / unlink implementation; Windows behavior remains untouched.
 cache=root/'src/lod_storage/src/cache_library.cpp'; s=cache.read_text()
 s=s.replace('#include <windows.h>\n','#ifdef _WIN32\n#include <windows.h>\n#else\n#include <cerrno>\n#include <fcntl.h>\n#include <sys/file.h>\n#include <sys/stat.h>\n#include <unistd.h>\n#endif\n')
