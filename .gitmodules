@@ -1,0 +1,6 @@
+[submodule "upstream"]
+	path = upstream
+	url = https://github.com/theaddonn/Distant-Horizons-Bedrock.git
+[submodule "third_party/preloader-android"]
+	path = third_party/preloader-android
+	url = https://github.com/LiteLDev/preloader-android.git
