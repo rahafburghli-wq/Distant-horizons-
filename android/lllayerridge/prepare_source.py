@@ -111,7 +111,7 @@ stream.write_text(s)
 # POSIX cache lease / rename / unlink implementation; Windows behavior remains untouched.
 cache=root/'src/lod_storage/src/cache_library.cpp'; s=cache.read_text()
 s=s.replace('#include <windows.h>\n','#ifdef _WIN32\n#include <windows.h>\n#else\n#include <cerrno>\n#include <fcntl.h>\n#include <sys/file.h>\n#include <sys/stat.h>\n#include <unistd.h>\n#endif\n')
-s=s.replace('namespace {\n\nbool cacheName','namespace {\n\nfs::path withSuffix(fs::path p,const char* suffix){p+=suffix;return p;}\n\nbool cacheName')
+s=s.replace('namespace {\nbool cacheName','namespace {\nfs::path withSuffix(fs::path p,const char* suffix){p+=suffix;return p;}\nbool cacheName')
 old='''    for (const auto &suffix : {L"", L"-wal", L"-shm", L"-journal", L"-lock"}) {
         const auto file = fs::path(path.wstring() + suffix);
         const auto flags = GetFileAttributesW(file.c_str());
