@@ -1,0 +1,1 @@
+Rebuild marker for the Android LOD far-plane/depth correction. This file is only a build trigger; see ANDROID_RENDERING_FIX.md for the source changes.
