@@ -60,5 +60,10 @@ void AndroidLodRuntime::setCamera(const float* vp,const float* view,const float*
  if(projection)c.verticalProjectionScale=projection[5];
  (void)engine_->updateCamera(c);
 }
-void AndroidLodRuntime::onFrame(){}
+void AndroidLodRuntime::onFrame(){
+ // This is called by the EGL swap hook while the game's GLES context is current.
+ // Drain worker-produced TileUpdates, upload them to GPU buffers, and draw the LODs
+ // before the frame is presented. Without this call the queue grows but nothing renders.
+ GlesTileRenderer::instance().onFrame();
+}
 }
