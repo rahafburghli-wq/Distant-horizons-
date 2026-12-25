@@ -24,6 +24,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
+      - name: Apply Android NDK compatibility patch
+        run: git -C upstream apply ../android/patches/0001-android-ndk-thread-stop.patch
       - name: Install Android NDK
         run: |
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"

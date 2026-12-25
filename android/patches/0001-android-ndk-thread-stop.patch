@@ -1,0 +1,53 @@
+diff --git a/src/core/dh/thread/DelayedSaveCache.h b/src/core/dh/thread/DelayedSaveCache.h
+index 0000000..0000000 100644
+--- a/src/core/dh/thread/DelayedSaveCache.h
++++ b/src/core/dh/thread/DelayedSaveCache.h
+@@ -15,6 +15,7 @@
+ #include "dh/thread/KeyedLock.h"
+
+ #include <algorithm>
++#include <atomic>
+ #include <chrono>
+ #include <condition_variable>
+ #include <cstdint>
+@@ -145,13 +146,15 @@ public:
+     void startBackgroundCleanup(std::chrono::milliseconds interval = std::chrono::milliseconds(1000)) {
+         std::lock_guard lock(threadMutex_);
+         if (thread_.joinable()) return;
+-        thread_ = std::jthread([this, interval](std::stop_token st) {
++        stopRequested_.store(false, std::memory_order_relaxed);
++        thread_ = std::thread([this, interval] {
+             std::unique_lock lk(wakeMutex_);
+-            while (!st.stop_requested()) {
+-                if (wakeCv_.wait_for(lk, st, interval, [] { return false; })) continue;
+-                if (st.stop_requested()) break;
++            while (!stopRequested_.load(std::memory_order_relaxed)) {
++                wakeCv_.wait_for(lk, interval, [this] {
++                    return stopRequested_.load(std::memory_order_relaxed);
++                });
++                if (stopRequested_.load(std::memory_order_relaxed)) break;
+                 lk.unlock();
+                 cleanUp(false);
+                 lk.lock();
+@@ -162,7 +165,9 @@ public:
+     void close() {
+         std::lock_guard lock(threadMutex_);
+         if (thread_.joinable()) {
+-            thread_.request_stop();
++            stopRequested_.store(true, std::memory_order_relaxed);
++            wakeCv_.notify_all();
+             thread_.join();
+         }
+     }
+@@ -186,8 +191,9 @@ private:
+ 
+     std::mutex                  threadMutex_;
+     std::mutex                  wakeMutex_;
+-    std::condition_variable_any wakeCv_;
+-    std::jthread                thread_;
++    std::condition_variable     wakeCv_;
++    std::atomic_bool            stopRequested_{false};
++    std::thread                 thread_;
+ };
+
+ } // namespace dh
