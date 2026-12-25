@@ -241,3 +241,19 @@ s = s.replace(
 if 'for (const auto &suffix : {L""' in s:
     raise SystemExit('Wide-character suffix list remains in cache_library.cpp')
 cache.write_text(s)
+
+
+# The LevelDB importer also has one stop-token condition_variable_any wait.
+# Android libc++ does not implement that overload; use a periodic predicate wait.
+p = root/'src/leveldb_importer/src/world_importer.cpp'
+s = p.read_text()
+old = 'if (!wake.wait(lock, token, [&] { return !jobs.empty(); })) return;'
+new = '''if (!wake.wait_for(lock, std::chrono::milliseconds(250),
+                                               [&] { return token.stop_requested() || !jobs.empty(); }))
+                                continue;
+                            if (token.stop_requested()) return;'''
+assert s.count(old) == 1, 'LevelDB importer stop-aware wait source changed'
+s = s.replace(old, new)
+if 'wake.wait(lock, token,' in s or 'wake.wait_for(lock, token,' in s:
+    raise SystemExit('Unpatched stop-token wait remains in world_importer.cpp')
+p.write_text(s)
