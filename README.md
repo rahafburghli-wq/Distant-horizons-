@@ -1,29 +1,34 @@
-# Distant Horizons — Android Port
+# LLLayerRidge — Android port
 
-Android ARM64 port of the Bedrock [Distant Horizons](https://github.com/theaddonn/Distant-Horizons-Bedrock) client mod.
+Android ARM64 / LeviLauncher port of the uploaded **LLLayerRidge 0.1.2** Bedrock LOD mod.
 
-**Android port creator:** Ice.
+**Android port creator:** Ice. Original LLLayerRidge authorship, contributors, and LGPL-3.0 notices are preserved; the Android port credit does not replace upstream attribution.
 
-## Upstream source
+## Porting approach
 
-The original Distant Horizons Bedrock source is included as the `upstream` git submodule, pinned to the inspected upstream commit. Original project credits, source history reference, and upstream license files remain authoritative for the files in that submodule. The Android port credit does not replace upstream authorship.
+This is a port of [Cascatelle/LLLayerRidge](https://github.com/Cascatelle/LLLayerRidge) at release [v0.1.2](https://github.com/Cascatelle/LLLayerRidge/releases/tag/v0.1.2), not a rewrite of Distant Horizons.
 
-The LeviLauncher Android Preloader API is included as `third_party/preloader-android`.
+The Android target reuses the upstream portable LOD engine, voxel mesher, LevelDB importer, cache/storage layer and scheduler. The Windows-only Direct3D 12 renderer and LeviLamina adapter are excluded from the Android build and replaced by a GLES 3 tile renderer plus a LeviLauncher Android Preloader entry.
 
-## Target specification
+## Target
 
 - Minecraft Bedrock Android: **1.26.70.03_RC2**
 - ABI: **ARM64 / arm64-v8a**
-- Loader/package target: **LeviLauncher Preloader / .levipack**
-- LOD distance target: **8–256 chunks**
-- Terrain detail target: **1 block / 2 blocks / 4 blocks / ½ chunk / 1 chunk**
-- Graphics backend: **OpenGL ES**
-- Mobile performance goals: bounded generation queues, bounded worker count, persistent LOD cache, frustum/occlusion culling, low-allocation mesh upload and adaptive detail.
+- Loader/package: **LeviLauncher Android Preloader / .levipack**
+- Renderer: **OpenGL ES 3**
+- Mobile starting radius: **64 chunks** (configurable)
+- Worker count: **2 mesh workers**
+- The initial Android path imports saved Bedrock worlds from LevelDB. A live multiplayer / loaded-chunk capture adapter is a separate integration step.
 
-## Build state
+## Current implementation
 
-The Android ARM64 native runtime now compiles successfully in GitHub Actions. It includes a Preloader native-mod entry, an EGL swap hook, an OpenGL ES mesh sink for Distant Horizons core buffers, and a best-effort shader-uniform camera-matrix probe.
+- Native Preloader mod entry credited to Ice.
+- Android JNI world-folder discovery, with a manual `world_path` override.
+- Upstream LLLayerRidge portable engine build target.
+- OpenGL ES mesh upload and drawing for LLLayerRidge `TileMesh` output.
+- EGL swap hook and best-effort camera matrix uniform probe.
+- Android portability patch for stop-aware threads, cache file leases and NDK-incompatible formatting.
 
-**This is not yet a finished or installable Distant Horizons release.** The Android renderer has not been validated in Minecraft, and no Android Bedrock chunk/world ingestion is connected. Without live chunk snapshots and a confirmed camera matrix, the core receives no real world data to turn into distant terrain. No working `.levipack` is published yet.
+**This is still an experimental port, not a verified release.** A successful compiler run does not establish that RenderDragon's camera uniforms are captured correctly or that LOD meshes render correctly in-game. Saved-world scanning, camera matching, GL state interaction, and on-device stability must be tested before calling it complete. The Android package should be treated as a development build until those tests pass.
 
-See [ANDROID_PORT_STATUS.md](ANDROID_PORT_STATUS.md) for the verified build and remaining integration work.
+See [ANDROID_PORT_STATUS.md](ANDROID_PORT_STATUS.md) for build and integration status.
