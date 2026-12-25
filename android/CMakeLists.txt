@@ -52,6 +52,7 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/out/${ANDROID_ABI}")
 add_library(distant_horizons_android SHARED
   src/DistantHorizonsMod.cpp
   src/platform/EglSwapHook.cpp
+  src/platform/GlCameraProbe.cpp
   src/platform/GlesVertexSink.cpp)
 target_include_directories(distant_horizons_android PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/src"
