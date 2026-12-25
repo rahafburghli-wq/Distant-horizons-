@@ -30,7 +30,7 @@ bool AndroidLodRuntime::start(JavaVM* vm,const std::filesystem::path& data,
   [this](std::string_view message){if(logger_)logger_->error("LOD engine: {}",message);});
  horizon::lod_engine::WorldSessionConfig cfg;
  cfg.worldEpoch=epoch_;cfg.worldHash=worldHash_;cfg.dimension=0;
- cfg.dbPath=data_/"worlds"/(std::to_string(worldHash_)+".mdb");
+ cfg.dbPath=data_/"worlds"/(std::to_string(worldHash_)+".sqlite");
  cfg.singleplayerWorldDir=world->path;cfg.lodRadiusChunks=radius;
  cfg.enableSingleplayerPreImport=true;cfg.enableSavedDemandImport=true;
  cfg.maxActiveGpuTiles=256;cfg.meshWorkers=2;cfg.sectionRange=horizon::lod::SectionRange{-4,19};
