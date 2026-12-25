@@ -45,6 +45,8 @@ std::array<float, 16> gDirectViewProjection{};
 bool gHasView = false;
 bool gHasProjection = false;
 bool gHasDirectViewProjection = false;
+GLuint gViewProgram = 0;
+GLuint gProjectionProgram = 0;
 std::uint32_t gPublishedCount = 0;
 
 std::string lower(std::string value) {
@@ -113,7 +115,7 @@ void publishIfReady() {
 
     if (gHasDirectViewProjection) {
         result = gDirectViewProjection;
-    } else if (gHasView && gHasProjection) {
+    } else if (gHasView && gHasProjection && gViewProgram == gProjectionProgram) {
         multiplyColumnMajor(gProjection.data(), gView.data(), result.data());
     } else {
         return;
@@ -189,10 +191,12 @@ void observeMatrixUpload(GLint location, GLsizei count,
         break;
     case MatrixRole::View:
         std::copy(value, value + 16, gView.begin());
+        gViewProgram = static_cast<GLuint>(currentProgram);
         gHasView = true;
         break;
     case MatrixRole::Projection:
         std::copy(value, value + 16, gProjection.begin());
+        gProjectionProgram = static_cast<GLuint>(currentProgram);
         gHasProjection = true;
         break;
     default:
@@ -260,6 +264,8 @@ void uninstall() {
     gHasView = false;
     gHasProjection = false;
     gHasDirectViewProjection = false;
+    gViewProgram = 0;
+    gProjectionProgram = 0;
     gPublishedCount = 0;
     GlesVertexSink::instance().clearViewProjection();
 
