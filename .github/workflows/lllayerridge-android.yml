@@ -73,7 +73,7 @@ jobs:
           export PRELOADER_ANDROID_ROOT="$GITHUB_WORKSPACE/third_party/preloader-android"
           export PRELOADER_LIB_DIR="$(find "$GITHUB_WORKSPACE/build/preloader" -name libpreloader.so -type f | head -n 1 | xargs dirname)"
           xmake f -p android -a arm64-v8a -m release --ndk="$ANDROID_NDK_HOME" --yes
-          xmake build lllayerridge_android -vD
+          xmake build -vD lllayerridge_android
 
       - name: Package experimental .levipack
         run: |
