@@ -4,14 +4,14 @@ on:
   push:
     branches: [main, android-port]
     paths:
-      - "android/**"
+      - "android/CMakeLists.txt"\n      - "android/README.md"\n      - "android/src/**"\n      - "android/patches/**"
       - ".gitmodules"
       - "upstream"
       - "third_party/preloader-android"
       - ".github/workflows/android-core.yml"
   pull_request:
     paths:
-      - "android/**"
+      - "android/CMakeLists.txt"\n      - "android/README.md"\n      - "android/src/**"\n      - "android/patches/**"
       - ".gitmodules"
       - "upstream"
       - "third_party/preloader-android"
