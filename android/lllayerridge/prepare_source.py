@@ -77,11 +77,11 @@ lmdb.write_text(s)
 stream = root/'src/lod_engine/src/stream_mesh_workers.cpp'
 s = stream.read_text()
 old = 'if (!available_.wait(lock, stop, [&] { return !jobs_.empty(); }) || stop.stop_requested()) return;'
-new = 'if (!available_.wait(lock, [&] { return stop.stop_requested() || !jobs_.empty(); }) || stop.stop_requested()) return;'
+new = 'available_.wait(lock, [&] { return stop.stop_requested() || !jobs_.empty(); });\\n            if (stop.stop_requested()) return;'
 assert s.count(old) == 1, 'mesh-worker available wait source changed'
 s = s.replace(old, new)
 old = 'if (!cacheReady_.wait(lock, stop, [&] { return !cacheWrites_.empty(); })) return;'
-new = 'if (!cacheReady_.wait(lock, [&] { return stop.stop_requested() || !cacheWrites_.empty(); })) return;'
+new = 'cacheReady_.wait(lock, [&] { return stop.stop_requested() || !cacheWrites_.empty(); });\\n            if (stop.stop_requested() && cacheWrites_.empty()) return;'
 assert s.count(old) == 1, 'mesh cache writer wait source changed'
 s = s.replace(old, new)
 old = 'cacheReady_.wait_for(lock,stop,std::chrono::milliseconds(250),[&] {return cacheWrites_.size() >= 32;});'
