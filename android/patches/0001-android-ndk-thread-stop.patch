@@ -1,16 +1,14 @@
-diff --git a/src/core/dh/thread/DelayedSaveCache.h b/src/core/dh/thread/DelayedSaveCache.h
-index 0000000..0000000 100644
 --- a/src/core/dh/thread/DelayedSaveCache.h
 +++ b/src/core/dh/thread/DelayedSaveCache.h
-@@ -15,6 +15,7 @@
+@@ -22,6 +22,7 @@
  #include "dh/thread/KeyedLock.h"
-
+ 
  #include <algorithm>
 +#include <atomic>
  #include <chrono>
  #include <condition_variable>
  #include <cstdint>
-@@ -145,13 +146,15 @@ public:
+@@ -145,11 +146,14 @@
      void startBackgroundCleanup(std::chrono::milliseconds interval = std::chrono::milliseconds(1000)) {
          std::lock_guard lock(threadMutex_);
          if (thread_.joinable()) return;
@@ -29,7 +27,7 @@ index 0000000..0000000 100644
                  lk.unlock();
                  cleanUp(false);
                  lk.lock();
-@@ -162,7 +165,9 @@ public:
+@@ -161,7 +165,8 @@
      void close() {
          std::lock_guard lock(threadMutex_);
          if (thread_.joinable()) {
@@ -39,7 +37,7 @@ index 0000000..0000000 100644
              thread_.join();
          }
      }
-@@ -186,8 +191,9 @@ private:
+@@ -185,8 +190,9 @@
  
      std::mutex                  threadMutex_;
      std::mutex                  wakeMutex_;
@@ -49,5 +47,5 @@ index 0000000..0000000 100644
 +    std::atomic_bool            stopRequested_{false};
 +    std::thread                 thread_;
  };
-
+ 
  } // namespace dh
