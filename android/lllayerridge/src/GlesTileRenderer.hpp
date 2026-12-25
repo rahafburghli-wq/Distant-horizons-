@@ -37,5 +37,6 @@ private:
     bool cameraReady_{};
     GLuint program_{};
     GLint vpLocation_{-1};
+    GLint depthScaleLocation_{-1};
 };
 }
