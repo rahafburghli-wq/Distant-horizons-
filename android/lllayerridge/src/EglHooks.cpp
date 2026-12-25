@@ -28,9 +28,11 @@ std::string lower(std::string s){std::transform(s.begin(),s.end(),s.begin(),[](u
 Role classify(const std::string& raw){auto n=lower(raw);
  // Combined camera matrices must be recognized before the world/model-name filter.
  // RenderDragon shaders commonly call these WorldViewProjection or MVP.
- if(n.find("viewprojection")!=n.npos||n.find("view_projection")!=n.npos||
-    n.find("viewproj")!=n.npos||n.find("view_proj")!=n.npos||
-    n.find("projectionview")!=n.npos)
+ const bool hasModelSpaceName=n.find("model")!=n.npos||n.find("world")!=n.npos;
+ if(!hasModelSpaceName&&
+    (n.find("viewprojection")!=n.npos||n.find("view_projection")!=n.npos||
+     n.find("viewproj")!=n.npos||n.find("view_proj")!=n.npos||
+     n.find("projectionview")!=n.npos))
      return Role::Combined;
  if(n.find("model")!=n.npos||n.find("world")!=n.npos||n.find("normal")!=n.npos)return Role::None;
  bool v=n.find("view")!=n.npos&&n.find("viewport")==n.npos;
