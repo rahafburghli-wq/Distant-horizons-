@@ -43,18 +43,18 @@ bool GlesTileRenderer::enqueue(std::vector<lod::TileUpdate>&& batch){
  std::lock_guard lock(mutex_); if(queue_.size()+batch.size()>2048)return false;
  for(auto& x:batch)queue_.push_back(std::move(x)); return true;
 }
-void GlesTileRenderer::setCamera(const float* m,float x,float y,float z){
- if(!m)return;std::copy_n(m,16,vp_.begin());cx_=x;cy_=y;cz_=z;cameraReady_=true;
+void GlesTileRenderer::setCamera(const float* m,float x,float y,float z,float depthScale){
+ if(!m)return;std::copy_n(m,16,vp_.begin());cx_=x;cy_=y;cz_=z;depthScale_=std::clamp(depthScale,0.0f,1.0f);cameraReady_=true;
 }
 void GlesTileRenderer::clear(){clear_.store(true,std::memory_order_release);}
 bool GlesTileRenderer::ensureProgram(){
  if(program_)return true;
  static constexpr char vs[]="#version 300 es\nprecision highp float;layout(location=0) in vec3 p;layout(location=1) in vec4 c;layout(location=2) in vec3 n;layout(location=3) in vec2 l;uniform mat4 vp;out vec4 C;out vec3 N;out vec2 L;void main(){gl_Position=vp*vec4(p,1.0);C=c;N=n;L=l;}";
- static constexpr char fs[]="#version 300 es\nprecision mediump float;in vec4 C;in vec3 N;in vec2 L;out vec4 o;void main(){float d=max(dot(normalize(N),normalize(vec3(-.35,.82,.28))),0.0);float b=clamp(.22+.56*d+.28*max(L.x,L.y),.16,1.18);o=vec4(C.rgb*b,C.a);}";
+ static constexpr char fs[]="#version 300 es\nprecision highp float;in vec4 C;in vec3 N;in vec2 L;uniform float depthScale;out vec4 o;void main(){float d=max(dot(normalize(N),normalize(vec3(-.35,.82,.28))),0.0);float b=clamp(.22+.56*d+.28*max(L.x,L.y),.16,1.18);gl_FragDepth=clamp(gl_FragCoord.z*depthScale,0.0,1.0);o=vec4(C.rgb*b,C.a);}";
  GLuint v=0,f=0;if(!shader(GL_VERTEX_SHADER,vs,v)||!shader(GL_FRAGMENT_SHADER,fs,f)){if(v)glDeleteShader(v);if(f)glDeleteShader(f);return false;}
  program_=glCreateProgram();glAttachShader(program_,v);glAttachShader(program_,f);glLinkProgram(program_);glDeleteShader(v);glDeleteShader(f);
  GLint ok=0;glGetProgramiv(program_,GL_LINK_STATUS,&ok);if(!ok){glDeleteProgram(program_);program_=0;return false;}
- vpLocation_=glGetUniformLocation(program_,"vp");return vpLocation_>=0;
+ vpLocation_=glGetUniformLocation(program_,"vp");depthScaleLocation_=glGetUniformLocation(program_,"depthScale");return vpLocation_>=0&&depthScaleLocation_>=0;
 }
 bool GlesTileRenderer::upload(const std::vector<lod::LodVertex>& src,const std::vector<std::uint32_t>& idx,
  std::int64_t ox,std::int64_t oz,std::uint8_t lod,Layer& dst){
@@ -99,7 +99,7 @@ void GlesTileRenderer::pump(){
 }
 void GlesTileRenderer::draw(){
  if(!cameraReady_||tiles_.empty()||!ensureProgram())return;State restore;
- glUseProgram(program_);glUniformMatrix4fv(vpLocation_,1,GL_FALSE,vp_.data());
+ glUseProgram(program_);glUniformMatrix4fv(vpLocation_,1,GL_FALSE,vp_.data());glUniform1f(depthScaleLocation_,depthScale_);
  glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);glDisable(GL_CULL_FACE);glDisable(GL_BLEND);glDepthMask(GL_TRUE);
  for(const auto& [k,t]:tiles_){(void)k;if(t.opaque.count){glBindVertexArray(t.opaque.vao);glDrawElements(GL_TRIANGLES,t.opaque.count,GL_UNSIGNED_INT,nullptr);}}
  std::vector<const Tile*> water;for(const auto& [k,t]:tiles_){(void)k;if(t.water.count)water.push_back(&t);}
