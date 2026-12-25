@@ -26,10 +26,17 @@ std::unordered_map<GLuint,Program> programs;std::array<float,16> view{},proj{},c
 GLuint viewProgram{},projProgram{};bool haveView{},haveProj{},haveCombined{};
 std::string lower(std::string s){std::transform(s.begin(),s.end(),s.begin(),[](unsigned char c){return char(std::tolower(c));});return s;}
 Role classify(const std::string& raw){auto n=lower(raw);
+ // Combined camera matrices must be recognized before the world/model-name filter.
+ // RenderDragon shaders commonly call these WorldViewProjection or MVP.
+ if(n.find("viewprojection")!=n.npos||n.find("view_projection")!=n.npos||
+    n.find("viewproj")!=n.npos||n.find("view_proj")!=n.npos||
+    n.find("projectionview")!=n.npos||n=="mvp"||
+    n.find("modelviewprojection")!=n.npos||n.find("worldviewprojection")!=n.npos||
+    n.find("world_view_projection")!=n.npos||n.find("worldviewproj")!=n.npos)
+     return Role::Combined;
  if(n.find("model")!=n.npos||n.find("world")!=n.npos||n.find("normal")!=n.npos)return Role::None;
- if(n.find("viewprojection")!=n.npos||n.find("view_projection")!=n.npos||n.find("viewproj")!=n.npos||n.find("view_proj")!=n.npos||n.find("projectionview")!=n.npos)return Role::Combined;
  bool v=n.find("view")!=n.npos&&n.find("viewport")==n.npos;
- bool p=n.find("projection")!=n.npos||n.find("projmatrix")!=n.npos;
+ bool p=n.find("projection")!=n.npos||n.find("proj")!=n.npos;
  if(v&&!p)return Role::View;if(p&&!v)return Role::Projection;return Role::None;
 }
 void multiply(const float* a,const float* b,float* o){
