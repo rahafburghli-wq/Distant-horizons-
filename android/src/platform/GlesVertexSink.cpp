@@ -304,10 +304,10 @@ bool GlesVertexSink::uploadLayer(const CpuLayer& source, GpuLayer& target) {
 
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(GlesVertex),
-                          reinterpret_cast<const void*>(offsetof(Vertex, x)));
+                          reinterpret_cast<const void*>(offsetof(GlesVertex, x)));
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(GlesVertex),
-                          reinterpret_cast<const void*>(offsetof(Vertex, r)));
+                          reinterpret_cast<const void*>(offsetof(GlesVertex, r)));
 
     target.vertexCount = static_cast<GLsizei>(source.vertices.size());
     return glGetError() == GL_NO_ERROR;
