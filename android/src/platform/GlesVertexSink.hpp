@@ -14,6 +14,11 @@
 
 namespace dh::android {
 
+struct GlesVertex {
+    float x, y, z;
+    std::uint8_t r, g, b, a;
+};
+
 /// OpenGL ES 3.0 mesh sink for the platform-independent Distant Horizons core.
 ///
 /// Core workers may call upload/remove from any thread. CPU conversion and queue
@@ -44,13 +49,8 @@ public:
     void setWorldMinY(float y) noexcept { worldMinY_.store(y, std::memory_order_relaxed); }
 
 private:
-    struct Vertex {
-        float x, y, z;
-        std::uint8_t r, g, b, a;
-    };
-
     struct CpuLayer {
-        std::vector<Vertex> vertices;
+        std::vector<GlesVertex> vertices;
     };
 
     struct CpuSection {
