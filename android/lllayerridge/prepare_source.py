@@ -226,3 +226,18 @@ s = s.replace('cacheReady_.wait_for(lock,stop,std::chrono::milliseconds(250),[&]
 if 'available_.wait(lock, stop,' in s or 'cacheReady_.wait(lock, stop,' in s or 'wait_for(lock,stop,' in s:
     raise SystemExit('Unpatched stop-token wait remains in stream_mesh_workers.cpp')
 stream.write_text(s)
+
+
+# Use narrow filesystem suffixes on POSIX. The upstream code used wchar_t suffixes
+# because it was Windows-only; Android's std::filesystem::path is UTF-8/native char.
+cache = root/'src/lod_storage/src/cache_library.cpp'
+s = cache.read_text()
+s = s.replace(
+    'for (const auto &suffix : {L"", L"-wal", L"-shm", L"-journal", L"-lock"})',
+    'for (const char* suffix : {"", "-wal", "-shm", "-journal", "-lock"})')
+s = s.replace(
+    'for (const auto &suffix : {L"", L"-wal", L"-shm", L"-journal"})',
+    'for (const char* suffix : {"", "-wal", "-shm", "-journal"})')
+if 'for (const auto &suffix : {L""' in s:
+    raise SystemExit('Wide-character suffix list remains in cache_library.cpp')
+cache.write_text(s)
