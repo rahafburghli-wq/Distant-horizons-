@@ -15,13 +15,15 @@ The LeviLauncher Android Preloader API is included as `third_party/preloader-and
 - Minecraft Bedrock Android: **1.26.70.03_RC2**
 - ABI: **ARM64 / arm64-v8a**
 - Loader/package target: **LeviLauncher Preloader / .levipack**
-- LOD distance: **8–256 chunks**
-- Terrain detail selector: **1 block / 2 blocks / 4 blocks / ½ chunk / 1 chunk**
+- LOD distance target: **8–256 chunks**
+- Terrain detail target: **1 block / 2 blocks / 4 blocks / ½ chunk / 1 chunk**
 - Graphics backend: **OpenGL ES**
 - Mobile performance goals: bounded generation queues, bounded worker count, persistent LOD cache, frustum/occlusion culling, low-allocation mesh upload and adaptive detail.
 
 ## Build state
 
-The Android port is **not yet a finished installable mod**. The upstream renderer and Bedrock integration are Windows/LeviLamina-specific. This repository separates the reusable platform-independent Distant Horizons core from the Android-specific game hooks, world ingestion, GLES renderer, and Preloader integration. The Android core CMake target is a build/compatibility step; it is not represented as a working LOD renderer or a release package.
+The Android ARM64 native runtime now compiles successfully in GitHub Actions. It includes a Preloader native-mod entry, an EGL swap hook, an OpenGL ES mesh sink for Distant Horizons core buffers, and a best-effort shader-uniform camera-matrix probe.
 
-See [ANDROID_PORT_STATUS.md](ANDROID_PORT_STATUS.md) and [android/README.md](android/README.md).
+**This is not yet a finished or installable Distant Horizons release.** The Android renderer has not been validated in Minecraft, and no Android Bedrock chunk/world ingestion is connected. Without live chunk snapshots and a confirmed camera matrix, the core receives no real world data to turn into distant terrain. No working `.levipack` is published yet.
+
+See [ANDROID_PORT_STATUS.md](ANDROID_PORT_STATUS.md) for the verified build and remaining integration work.
