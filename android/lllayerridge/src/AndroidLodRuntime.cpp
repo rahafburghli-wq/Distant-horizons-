@@ -5,6 +5,8 @@
 #include <fstream>
 #include <algorithm>
 #include <atomic>
+#include <array>
+#include <cmath>
 
 namespace horizon::android {
 namespace {
