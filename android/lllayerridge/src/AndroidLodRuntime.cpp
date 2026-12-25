@@ -7,7 +7,13 @@
 #include <atomic>
 
 namespace horizon::android {
-namespace { std::atomic<std::int64_t> nextEpoch{1}; }
+namespace {
+std::atomic<std::int64_t> nextEpoch{1};
+void multiply(const float* a,const float* b,float* out){
+ for(int c=0;c<4;++c)for(int r=0;r<4;++r)
+  out[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+}
+}
 AndroidLodRuntime& AndroidLodRuntime::instance(){static AndroidLodRuntime r;return r;}
 bool AndroidLodRuntime::start(JavaVM* vm,const std::filesystem::path& data,
  const std::filesystem::path& config,pl::log::Logger* logger){
@@ -17,6 +23,7 @@ bool AndroidLodRuntime::start(JavaVM* vm,const std::filesystem::path& data,
   if(j.contains("world_path")&&j["world_path"].is_string())overridePath=j["world_path"].get<std::string>();
   if(j.contains("radius_chunks")&&j["radius_chunks"].is_number_unsigned())radius=std::clamp(j["radius_chunks"].get<unsigned>(),16u,256u);
  }}catch(const std::exception& e){if(logger_)logger_->warn("Android config ignored: {}",e.what());}
+ radiusChunks_=radius;
  auto world=locateSavedWorld(vm_,overridePath);
  if(!world){if(logger_)logger_->warn("No readable Bedrock world found. Set world_path in config/android.json.");return false;}
  std::error_code ec;std::filesystem::create_directories(data_/"worlds",ec);
@@ -48,12 +55,36 @@ void AndroidLodRuntime::setCamera(const float* vp,const float* view,const float*
  if(!engine_||!vp)return;
  float x=0,y=64,z=0,fx=0,fy=0,fz=-1;
  if(view){
-  x=-(view[0]*view[12]+view[1]*view[13]+view[2]*view[14]);
-  y=-(view[4]*view[12]+view[5]*view[13]+view[6]*view[14]);
-  z=-(view[8]*view[12]+view[9]*view[13]+view[10]*view[14]);
+  // GL matrices are column-major: recover the camera position with R-transpose * translation.
+  x=-(view[0]*view[12]+view[4]*view[13]+view[8]*view[14]);
+  y=-(view[1]*view[12]+view[5]*view[13]+view[9]*view[14]);
+  z=-(view[2]*view[12]+view[6]*view[13]+view[10]*view[14]);
   fx=-view[2];fy=-view[6];fz=-view[10];
  }
- GlesTileRenderer::instance().setCamera(vp,x,y,z);
+ std::array<float,16> expandedVp{};
+ const float* renderVp=vp;
+ float depthScale=1.0f;
+ if(view&&projection){
+  std::array<float,16> expandedProjection{};
+  std::copy_n(projection,16,expandedProjection.begin());
+  const float a=projection[10],b=projection[14];
+  // Standard OpenGL perspective depth: keep the vanilla near plane, extend only
+  // the far plane to the configured LOD radius, and map fragment depth back to
+  // the original vanilla depth buffer so nearby terrain still occludes the LOD.
+  if(std::isfinite(a)&&std::isfinite(b)&&a<-1.0001f&&b<0.0f){
+   const float nearPlane=b/(a-1.0f);
+   const float oldFar=b/(a+1.0f);
+   const float targetFar=std::max(oldFar,float(radiusChunks_)*16.0f+64.0f);
+   if(nearPlane>0.0001f&&oldFar>nearPlane&&targetFar>oldFar+1.0f){
+    expandedProjection[10]=-(targetFar+nearPlane)/(targetFar-nearPlane);
+    expandedProjection[14]=-(2.0f*targetFar*nearPlane)/(targetFar-nearPlane);
+    depthScale=(oldFar*(targetFar-nearPlane))/(targetFar*(oldFar-nearPlane));
+    multiply(expandedProjection.data(),view,expandedVp.data());
+    renderVp=expandedVp.data();
+   }
+  }
+ }
+ GlesTileRenderer::instance().setCamera(renderVp,x,y,z,depthScale);
  horizon::lod_engine::Camera c;c.epoch=epoch_;c.dimension=0;c.x=x;c.y=y;c.z=z;
  c.vanillaRenderDistanceBlocks=vanillaDistance_;c.forwardX=fx;c.forwardY=fy;c.forwardZ=fz;
  c.minY=minY_;c.maxY=maxY_;if(projection&&projection[0]!=0)c.aspectRatio=projection[5]/projection[0];
