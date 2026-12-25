@@ -44,7 +44,7 @@ bool GlesTileRenderer::enqueue(std::vector<lod::TileUpdate>&& batch){
  for(auto& x:batch)queue_.push_back(std::move(x)); return true;
 }
 void GlesTileRenderer::setCamera(const float* m,float x,float y,float z,float depthScale){
- if(!m)return;std::copy_n(m,16,vp_.begin());cx_=x;cy_=y;cz_=z;depthScale_=std::clamp(depthScale,0.0f,1.0f);cameraReady_=true;
+ if(!m)return;std::copy_n(m,16,vp_.begin());cx_=x;cy_=y;cz_=z;depthScale_=std::clamp(depthScale,0.0f,2.0f);cameraReady_=true;
 }
 void GlesTileRenderer::clear(){clear_.store(true,std::memory_order_release);}
 bool GlesTileRenderer::ensureProgram(){
