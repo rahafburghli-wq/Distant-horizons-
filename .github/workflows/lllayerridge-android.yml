@@ -1,4 +1,5 @@
 name: LLLayerRidge Android ARM64 build
+# Android LOD far-plane and vanilla-depth compatibility build
 
 on:
   workflow_dispatch:
