@@ -81,6 +81,8 @@ jobs:
           test -n "$OUT"
           mkdir -p build/LLLayerRidge-Android
           cp android/lllayerridge/manifest.json build/LLLayerRidge-Android/manifest.json
+          mkdir -p build/LLLayerRidge-Android/config
+          cp android/lllayerridge/config/android.json build/LLLayerRidge-Android/config/android.json
           cp "$OUT" build/LLLayerRidge-Android/liblllayerridge_android.so
           (cd build/LLLayerRidge-Android && zip -q -r ../LLLayerRidge-0.1.2-android-arm64-dev.levipack .)
 
