@@ -73,6 +73,24 @@ s=s.replace('timer_.wait_for(lock, stop, std::chrono::seconds(12), [] { return f
 s=s.replace('thread_.request_stop();\n        thread_.join();','thread_.request_stop();\n        timer_.notify_all();\n        thread_.join();')
 lmdb.write_text(s)
 
+# Port the remaining stop-aware waits in the upstream LOD import coordinator.
+engine = root/'src/lod_engine/src/lod_engine.cpp'
+s = engine.read_text()
+replacements = [
+    ('if (importSpace.wait(lock, stop, [&] { return incomingSections.size() < 4; }))',
+     'importSpace.wait(lock, [&] { return stop.stop_requested() || incomingSections.size() < 4; });\\n            if (!stop.stop_requested() && incomingSections.size() < 4)'),
+    ('if (importSpace.wait(lock,stop,[&]{ return incomingSections.size()<4; }))',
+     'importSpace.wait(lock, [&] { return stop.stop_requested() || incomingSections.size() < 4; });\\n            if (!stop.stop_requested() && incomingSections.size() < 4)'),
+    ('if (importSpace.wait(lock, stop, [&] { return incoming.size() < 64; }))',
+     'importSpace.wait(lock, [&] { return stop.stop_requested() || incoming.size() < 64; });\\n            if (!stop.stop_requested() && incoming.size() < 64)'),
+    ('timer.wait_for(lock, stop, 500ms, [] { return false; });',
+     'timer.wait_for(lock, 500ms);'),
+]
+for old, new in replacements:
+    if old in s:
+        s = s.replace(old, new)
+engine.write_text(s)
+
 # NDK libc++ also lacks stop_token overloads for the LOD mesh-worker condition variables.
 stream = root/'src/lod_engine/src/stream_mesh_workers.cpp'
 s = stream.read_text()
