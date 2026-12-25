@@ -23,7 +23,7 @@ void* eglHandle{};void* glesHandle{};std::mutex mutex;bool installed{};
 enum class Role{None,View,Projection,Combined};
 struct Program{bool scanned{};std::unordered_map<GLint,Role> loc;};
 std::unordered_map<GLuint,Program> programs;std::array<float,16> view{},proj{},combined{};
-GLuint viewProgram{},projProgram{};bool haveView{},haveProj{},haveCombined{};
+GLuint viewProgram{},projProgram{},combinedProgram{};bool haveView{},haveProj{},haveCombined{};
 std::string lower(std::string s){std::transform(s.begin(),s.end(),s.begin(),[](unsigned char c){return char(std::tolower(c));});return s;}
 Role classify(const std::string& raw){auto n=lower(raw);
  // Combined camera matrices must be recognized before the world/model-name filter.
@@ -51,9 +51,15 @@ void inspect(GLuint p,Program& info){
 }
 void publish(){
  std::array<float,16> vp{};const float* v=nullptr;const float* p=nullptr;
- if(haveCombined)vp=combined;
- else if(haveView&&haveProj&&viewProgram==projProgram){multiply(proj.data(),view.data(),vp.data());v=view.data();p=proj.data();}
- else return;
+ if(haveCombined){
+  vp=combined;
+  // A combined VP matrix is sufficient to draw LODs, but the separate view
+  // matrix is still required to recover the real camera position for streaming.
+  if(haveView&&viewProgram==combinedProgram)v=view.data();
+  if(haveProj&&projProgram==combinedProgram)p=proj.data();
+ } else if(haveView&&haveProj&&viewProgram==projProgram){
+  multiply(proj.data(),view.data(),vp.data());v=view.data();p=proj.data();
+ } else return;
  for(float x:vp)if(!std::isfinite(x))return;
  horizon::android::AndroidLodRuntime::instance().setCamera(vp.data(),v,p);
 }
@@ -63,7 +69,7 @@ void uniformDetour(GLint loc,GLsizei count,GLboolean transpose,const GLfloat* va
   if(active>0){std::lock_guard lock(mutex);auto& info=programs[GLuint(active)];inspect(GLuint(active),info);auto it=info.loc.find(loc);
    if(it!=info.loc.end()){switch(it->second){case Role::View:std::copy_n(value,16,view.begin());viewProgram=GLuint(active);haveView=true;break;
     case Role::Projection:std::copy_n(value,16,proj.begin());projProgram=GLuint(active);haveProj=true;break;
-    case Role::Combined:std::copy_n(value,16,combined.begin());haveCombined=true;break;default:break;}publish();}
+    case Role::Combined:std::copy_n(value,16,combined.begin());combinedProgram=GLuint(active);haveCombined=true;break;default:break;}publish();}
   }
  }
  auto fn=reinterpret_cast<UniformFn>(uniformOriginal);if(fn)fn(loc,count,transpose,value);
@@ -86,7 +92,7 @@ bool installEglHooks(){
 }
 void uninstallEglHooks(){
  std::lock_guard lock(mutex);if(installed){(void)pl::memory::unhook(uniformTarget,reinterpret_cast<void*>(&uniformDetour));(void)pl::memory::unhook(swapTarget,reinterpret_cast<void*>(&swapDetour));}
- installed=false;uniformOriginal=swapOriginal=nullptr;uniformTarget=swapTarget=nullptr;programs.clear();haveView=haveProj=haveCombined=false;
+ installed=false;uniformOriginal=swapOriginal=nullptr;uniformTarget=swapTarget=nullptr;programs.clear();haveView=haveProj=haveCombined=false;viewProgram=projProgram=combinedProgram=0;
  if(eglHandle){dlclose(eglHandle);eglHandle=nullptr;}if(glesHandle){dlclose(glesHandle);glesHandle=nullptr;}
 }
 }
