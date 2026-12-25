@@ -200,6 +200,10 @@ if "fs::path withSuffix(" not in s:
     assert anchor in s, "cache namespace anchor changed"
     s = s.replace(anchor, anchor + "fs::path withSuffix(fs::path p,const char* suffix){p+=suffix;return p;}\n", 1)
 
+# The byte-count loop only appends ASCII suffixes; use narrow literals on Android.
+s = s.replace('for (const auto &suffix : {L"", L"-wal", L"-shm", L"-journal"}) {\n        std::error_code ec;\n        const auto size = fs::file_size(withSuffix(path,suffix), ec);',
+                'for (const auto &suffix : {"", "-wal", "-shm", "-journal"}) {\n        std::error_code ec;\n        const auto size = fs::file_size(withSuffix(path,suffix), ec);')
+
 cache.write_text(s)
 
 # NDK libc++ lacks std::format; fmt is already an upstream package dependency for Android.
