@@ -21,5 +21,6 @@ private:
  std::int64_t epoch_{};
  std::uint64_t worldHash_{};
  int minY_{-64},maxY_{320};float vanillaDistance_{128.f};
+ unsigned radiusChunks_{64};
 };
 }
