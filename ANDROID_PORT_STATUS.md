@@ -1,6 +1,6 @@
 # Android port status
 
-## Verified inputs
+## Verified target inputs
 
 - Target repository: `rahafburghli-wq/Distant-horizons-`.
 - Upstream source: `theaddonn/Distant-Horizons-Bedrock`, pinned in `upstream`.
@@ -9,29 +9,30 @@
 - Binary SHA-256: `4058988bd6af48371201d46ef54795a495f44d33b9bc87a00223654f89072c26`.
 - The game binary is a reverse-engineering reference only; it is not committed to this public repository.
 
-## Build verification
+## Verified Android build
 
 - Android NDK: `27.1.12297006`.
 - ABI: `arm64-v8a`.
-- The upstream platform-independent `dh_core` compiled successfully in GitHub Actions:
-  [Android ARM64 core compile — successful run](https://github.com/rahafburghli-wq/Distant-horizons-/actions/runs/51758714133).
-- An Android-only portability patch replaces the upstream optional `std::jthread` cleanup worker with `std::thread`, an atomic stop flag, and a condition variable. The cleanup cadence and synchronous shutdown are preserved.
+- The platform-independent Distant Horizons core compiles successfully.
+- The pinned Android Preloader target compiles successfully.
+- The Android native mod target `libdistant_horizons_android.so` compiles successfully.
+- Successful full runtime build: [Android ARM64 runtime build](https://github.com/rahafburghli-wq/Distant-horizons-/actions/runs/51777490143).
+- The Android portability patch replaces the upstream optional `std::jthread` cleanup worker with `std::thread`, an atomic stop flag, and a condition variable. The cleanup cadence and synchronous shutdown are preserved.
 
-## What is present in this branch
+## Android implementation committed
 
-- The upstream Distant Horizons Bedrock project pinned as a Git submodule.
-- LeviLauncher Android Preloader source pinned as a Git submodule.
-- An Android NDK CMake target for the reusable `dh_core` static library.
-- An Actions workflow that installs NDK, applies the Android portability patch, configures ARM64, and builds the core.
-- Creator credit for this Android port: **Ice**. Original upstream credits and license notices remain separate.
+- `android/src/DistantHorizonsMod.cpp`: LeviLauncher Preloader native-mod lifecycle entry, with creator credit **Ice**.
+- `android/src/platform/EglSwapHook.cpp`: EGL swap detour that runs on the render thread while the game's EGL context is current.
+- `android/src/platform/GlesVertexSink.cpp`: Android OpenGL ES 3 mesh sink implementing the upstream `dh::IVertexSink` contract. It converts the core's 16-byte DH vertices, expands quads into triangles, queues uploads from worker threads, and creates/draws GPU buffers on the render thread.
+- `android/src/platform/GlCameraProbe.cpp`: best-effort probe for active mat4 shader uniforms named like view-projection, view, or projection. It only supplies a candidate matrix; real RenderDragon uniform matching and world-coordinate correctness still need in-game verification.
+- `android/manifest.json`: native Preloader package manifest for Bedrock `1.26.70.03_RC2`.
 
-## Required before a real .levipack release
+## What is still missing before a real .levipack release
 
-1. Port Bedrock world/chunk ingestion from the Windows LeviLamina client driver to verified Android 1.26.70.03_RC2 interfaces.
-2. Resolve and validate Android ARM64 hook targets for the camera/render pass and chunk lifecycle. Do not reuse Windows offsets or assume signatures match.
-3. Implement the OpenGL ES mesh uploader, terrain material/shader, render-state restoration, and camera/fog handover for Android RenderDragon.
-4. Connect upstream LOD generation, meshing, cache, and culling to Android-safe storage and bounded worker budgets.
-5. Wire persistent settings and in-game controls, including the 8–256 chunk radius and 1-block / 2-block / 4-block / half-chunk / full-chunk terrain resolution.
-6. Build the native Preloader entry library, package it as `.levipack`, and verify loading, rendering, stability, and performance on the actual device.
+1. **Android Bedrock world/chunk ingestion.** Port the upstream client ingestion design to verified Android 1.26.70.03_RC2 interfaces: chunk-load/subchunk-load notifications, safe live chunk snapshots, block-change invalidation, block/biome serialization, and bounded update queues. The upstream Windows LeviLamina hooks cannot be reused as Android offsets or signatures.
+2. **Camera/render integration validation.** Confirm the matrix probe captures the real world camera (not UI/shadow passes), verify coordinate origin and build-height conversion, and ensure the render hook runs at a safe point in RenderDragon's frame.
+3. **Core world lifecycle.** Instantiate and tick the Distant Horizons world with Android-safe logger, clock, storage, block table, worker budget, and vertex sink; feed it independent chunk snapshots.
+4. **RenderDragon compatibility.** Validate depth, blend, culling, fog, transparency, shader/material handover and GL state restoration against the actual in-game frame graph. The current GLES shader is only a first backend stage.
+5. **On-device testing and packaging.** Load the native mod on the target phone, verify terrain is actually drawn and remains stable while moving, then create and test the final `.levipack`.
 
-The successful `dh_core` compile is not an installable mod. A native library that only loads or exposes settings is not a Distant Horizons release. No `.levipack` is published by this branch until the LOD terrain is actually drawn in-game.
+A successful native compile is not a functioning LOD renderer. A package that only loads hooks or reports settings is not a Distant Horizons release. No final `.levipack` is published until it ingests real Bedrock chunks and visibly renders distant terrain in-game.
